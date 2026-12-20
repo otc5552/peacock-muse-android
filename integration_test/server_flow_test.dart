@@ -47,9 +47,12 @@ void main() {
     await tester.tap(find.byKey(const Key('server-test')));
     await waitFor(tester, find.textContaining('الاتصال بالسيرفر ناجح'),
         seconds: 90, label: 'نجاح الاتصال بالسيرفر');
-    await tester.ensureVisible(find.textContaining('الكالندر:'));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.ensureVisible(find.textContaining('الكالندر:'));
+    // قائمة الإعدادات طويلة وبتتبني بالتحميل، فبنسحب لحد ما كروت الأدوات تظهر
+    await tester.dragUntilVisible(
+        find.textContaining('الكالندر:'),
+        find.byType(ListView).first,
+        const Offset(0, -160),
+        maxIteration: 30);
     await tester.pump(const Duration(seconds: 2));
     await binding.takeScreenshot('01-connection-test');
 
