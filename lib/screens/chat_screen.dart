@@ -5,6 +5,7 @@ import '../services/deep_research.dart';
 import '../services/long_memory.dart';
 import '../services/mythos_api.dart';
 import '../services/platform_bridge.dart';
+import '../services/platform_caps.dart';
 import '../services/server_client.dart';
 import '../services/store.dart';
 
@@ -459,18 +460,19 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'إدخال صوتي',
-                    onPressed: _busy
+                  if (PlatformCaps.hasVoiceInput)
+                    IconButton(
+                      tooltip: 'إدخال صوتي',
+                      onPressed: _busy
                         ? null
-                        : () async {
-                            final t = await PlatformBridge.voiceInput();
-                            if (t != null && t.isNotEmpty) {
-                              setState(() => _input.text = t);
-                            }
-                          },
-                    icon: const Icon(Icons.mic),
-                  ),
+                          : () async {
+                              final t = await PlatformBridge.voiceInput();
+                              if (t != null && t.isNotEmpty) {
+                                setState(() => _input.text = t);
+                              }
+                            },
+                      icon: const Icon(Icons.mic),
+                    ),
                   IconButton.filled(
                     key: const Key('chat-send'),
                     onPressed: _busy ? null : _send,

@@ -9,6 +9,7 @@ import 'screens/settings_screen.dart';
 import 'screens/terminal_screen.dart';
 import 'screens/tools_screen.dart';
 import 'services/platform_bridge.dart';
+import 'services/platform_caps.dart';
 import 'services/store.dart';
 
 void main() => runApp(const PeacockMuseApp());
@@ -185,11 +186,17 @@ class _ShellScreenState extends State<ShellScreen> {
     'الأدوات 🧰',
   ];
 
+  String get _title => PlatformCaps.hasWebView
+      ? _titles[_index]
+      : ['بيكوك ميوز 🦚', 'الترمينال ⌨️', 'اللاب 💻', 'الأدوات 🧰'][_index];
+
   @override
   Widget build(BuildContext context) {
+    // ويندوز: مفيش WebView، فالتاب بيختفي بدل ما يفتح صفحة فاضية.
+    final showBrowser = PlatformCaps.hasWebView;
     final pages = [
       const HomeScreen(embedded: true),
-      const BrowserScreen(),
+      if (showBrowser) const BrowserScreen(),
       const TerminalScreen(),
       LaptopScreen(store: _store),
       ToolsScreen(store: _store),
@@ -197,17 +204,18 @@ class _ShellScreenState extends State<ShellScreen> {
     return Scaffold(
       appBar: _index == 0
           ? null
-          : AppBar(title: Text(_titles[_index])),
+          : AppBar(title: Text(_title)),
       body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.chat), label: 'الشات'),
-          NavigationDestination(icon: Icon(Icons.language), label: 'المتصفح'),
-          NavigationDestination(icon: Icon(Icons.terminal), label: 'ترمينال'),
-          NavigationDestination(icon: Icon(Icons.laptop), label: 'اللاب'),
-          NavigationDestination(icon: Icon(Icons.build), label: 'أدوات'),
+        destinations: [
+          const NavigationDestination(icon: Icon(Icons.chat), label: 'الشات'),
+          if (showBrowser)
+            const NavigationDestination(icon: Icon(Icons.language), label: 'المتصفح'),
+          const NavigationDestination(icon: Icon(Icons.terminal), label: 'ترمينال'),
+          const NavigationDestination(icon: Icon(Icons.laptop), label: 'اللاب'),
+          const NavigationDestination(icon: Icon(Icons.build), label: 'أدوات'),
         ],
       ),
     );

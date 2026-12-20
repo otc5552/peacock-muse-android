@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/mythos_api.dart';
+import '../services/platform_caps.dart';
 import '../services/server_client.dart';
 import '../services/store.dart';
 
@@ -94,6 +95,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (PlatformCaps.missingFeaturesNote.isNotEmpty) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(PlatformCaps.missingFeaturesNote,
+                  style: const TextStyle(fontSize: 12)),
+            ),
+            const SizedBox(height: 12),
+          ],
           const Text('سيرفر بيكوك ميثوس (اللي على اللاب)',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),

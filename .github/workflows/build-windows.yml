@@ -1,0 +1,60 @@
+name: Build Windows app
+
+# ويندوز من نفس الكود: بيولّد مجلد windows/ بالـ template الرسمي وبعدين يبني الـ exe،
+# وبيحط الزيب في نفس الـ rolling release بتاع الـ APK باسم مختلف.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['lib/**', 'pubspec.yaml', '.github/workflows/build-windows.yml']
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.24.5'
+
+      - name: Restore logo from base64
+        shell: bash
+        run: |
+          if [ ! -f assets/logo.png ] && [ -f assets/logo.b64 ]; then
+            base64 -d assets/logo.b64 > assets/logo.png
+          fi
+
+      - run: flutter pub get
+
+      - name: Add the Windows runner
+        run: flutter create --platforms=windows .
+
+      - name: Build the Windows app
+        run: flutter build windows --release
+
+      - name: Package it
+        shell: pwsh
+        run: |
+          $out = "build\windows\x64\runner\Release"
+          Get-ChildItem -Recurse $out | Select-Object FullName, Length | Format-Table
+          Compress-Archive -Path "$out\*" -DestinationPath peacock-muse-windows.zip -Force
+          $f = Get-Item peacock-muse-windows.zip
+          "size: $($f.Length) bytes"
+          (Get-FileHash peacock-muse-windows.zip -Algorithm SHA256).Hash
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: peacock-muse-windows
+          path: peacock-muse-windows.zip
+
+      - name: Publish to the rolling release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Peacock Muse (latest)
+          prerelease: true
+          files: peacock-muse-windows.zip
