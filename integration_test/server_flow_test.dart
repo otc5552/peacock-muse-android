@@ -49,10 +49,11 @@ void main() {
         seconds: 90, label: 'نجاح الاتصال بالسيرفر');
     // قائمة الإعدادات طويلة وبتتبني بالتحميل، فبنسحب لحد ما كروت الأدوات تظهر
     await tester.dragUntilVisible(
-        find.textContaining('الكالندر:'),
+        find.textContaining('calendar_delete'),
         find.byType(ListView).first,
         const Offset(0, -160),
-        maxIteration: 30);
+        maxIteration: 40);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -260));
     await tester.pump(const Duration(seconds: 2));
     await binding.takeScreenshot('01-connection-test');
 
