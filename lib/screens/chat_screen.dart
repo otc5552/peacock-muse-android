@@ -88,7 +88,7 @@ class _ChatScreenState extends State<ChatScreen> {
     // والبحث والإيميل والكالندر والموافقات.
     final serverUrl = (await widget.store.serverUrl).trim();
     if (serverUrl.isNotEmpty) {
-      await _sendViaServer(conv, serverUrl);
+      await _sendViaServer(conv, serverUrl, text, mem);
       return;
     }
 
@@ -189,7 +189,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// جولة كاملة على سيرفر بيكوك ميثوس: الرد + خطوات الأدوات + المصادر
   /// + التقرير + طلبات الموافقة.
-  Future<void> _sendViaServer(Conversation conv, String serverUrl) async {
+  Future<void> _sendViaServer(
+      Conversation conv, String serverUrl, String text, LongMemory mem) async {
     final reply = ChatMessage(role: 'assistant', content: '');
     setState(() {
       conv.messages.add(reply);
@@ -212,6 +213,7 @@ class _ChatScreenState extends State<ChatScreen> {
         reply.meta = r.toMeta();
         _liveStatus = '';
       });
+      await mem.archiveMessage(conv.id, 'assistant', reply.content);
     } catch (e) {
       setState(() {
         _liveStatus = '';
