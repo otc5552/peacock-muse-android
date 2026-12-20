@@ -21,7 +21,7 @@ class Store {
   static const _kImapHost = 'imap_host';
   static const _kSmtpHost = 'smtp_host';
 
-  static const defaultBaseUrl = 'http://100.111.86.87:8080/v1';
+  static const defaultBaseUrl = 'http://127.0.0.1:8080/v1';
   static const defaultModel = 'peacock-mythos-4.4';
 
   Future<SharedPreferences> get _p => SharedPreferences.getInstance();
@@ -57,7 +57,7 @@ class Store {
   }
 
   Future<String> get laptopHost async =>
-      (await _p).getString(_kLaptopHost) ?? '100.111.86.87';
+      (await _p).getString(_kLaptopHost) ?? '';
   Future<String> get laptopPort async =>
       (await _p).getString(_kLaptopPort) ?? '8080';
   Future<String> get laptopAgentPath async =>
