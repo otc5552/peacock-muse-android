@@ -26,14 +26,51 @@ jobs:
         run: |
           if [ ! -f android/gradlew ]; then
             cp -r lib /tmp/peacock_lib && cp pubspec.yaml /tmp/peacock_pubspec.yaml && cp -r assets /tmp/peacock_assets
+            cp android/app/src/main/AndroidManifest.xml /tmp/peacock_manifest.xml || true
+            find android/app/src/main/kotlin -name MainActivity.kt -exec cp {} /tmp/peacock_MainActivity.kt \; || true
             flutter create --platforms=android --project-name peacock_muse --org com.peacockai --overwrite .
             rm -rf lib assets && cp -r /tmp/peacock_lib lib && cp /tmp/peacock_pubspec.yaml pubspec.yaml && cp -r /tmp/peacock_assets assets
             cp assets/logo.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png || true
+            # restore V2 manifest (permissions/Termux queries) and MainActivity (MethodChannel)
+            cp /tmp/peacock_manifest.xml android/app/src/main/AndroidManifest.xml || true
+            GEN_KT=$(find android/app/src/main/kotlin -name MainActivity.kt | head -1)
+            if [ -n "$GEN_KT" ] && [ -f /tmp/peacock_MainActivity.kt ]; then
+              GEN_PKG=$(head -1 "$GEN_KT")
+              cp /tmp/peacock_MainActivity.kt "$GEN_KT"
+              sed -i "1s|.*|$GEN_PKG|" "$GEN_KT"
+            fi
             # restore our manifest label/cleartext after create
             sed -i 's/android:label="peacock_muse"/android:label="Peacock Muse"/' android/app/src/main/AndroidManifest.xml || true
             grep -q usesCleartextTraffic android/app/src/main/AndroidManifest.xml || sed -i 's|<application|<application android:usesCleartextTraffic="true"|' android/app/src/main/AndroidManifest.xml
             grep -q INTERNET android/app/src/main/AndroidManifest.xml || sed -i 's|<manifest[^>]*>|&\n    <uses-permission android:name="android.permission.INTERNET"/>|' android/app/src/main/AndroidManifest.xml
           fi
+
+      - name: Patch AndroidManifest (V2 permissions + Termux)
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib
+          m = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          s = m.read_text()
+          perms = [
+            'android.permission.INTERNET','android.permission.ACCESS_NETWORK_STATE',
+            'android.permission.CAMERA','android.permission.RECORD_AUDIO',
+            'android.permission.ACCESS_FINE_LOCATION','android.permission.ACCESS_COARSE_LOCATION',
+            'android.permission.POST_NOTIFICATIONS','android.permission.READ_MEDIA_IMAGES',
+            'android.permission.READ_MEDIA_VIDEO','android.permission.READ_MEDIA_AUDIO',
+            'android.permission.MANAGE_EXTERNAL_STORAGE','com.termux.permission.RUN_COMMAND']
+          add = ''.join(f'    <uses-permission android:name="{x}"/>\n' for x in perms if x not in s)
+          if 'READ_EXTERNAL_STORAGE' not in s:
+              add += '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>\n'
+          if add:
+              s = s.replace('<application', add + '    <application', 1)
+          if 'com.termux' not in s.split('<application')[0]:
+              s = s.replace('<application', '    <queries><package android:name="com.termux"/></queries>\n    <application', 1)
+          if 'usesCleartextTraffic' not in s:
+              s = s.replace('<application', '<application android:usesCleartextTraffic="true"', 1)
+          s = s.replace('android:label="peacock_muse"', 'android:label="Peacock Muse"')
+          m.write_text(s)
+          print(m.read_text())
+          PYEOF
       - run: flutter pub get
       - run: flutter analyze || true
       - run: flutter build apk --debug
