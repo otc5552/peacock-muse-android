@@ -53,7 +53,6 @@ void main() {
         find.byType(ListView).first,
         const Offset(0, -160),
         maxIteration: 40);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -260));
     await tester.pump(const Duration(seconds: 2));
     await binding.takeScreenshot('01-connection-test');
 
