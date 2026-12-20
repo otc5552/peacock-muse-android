@@ -1,0 +1,42 @@
+name: Build Peacock Muse APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Restore logo from base64
+        run: |
+          if [ ! -f assets/logo.png ] && [ -f assets/logo.b64 ]; then
+            base64 -d assets/logo.b64 > assets/logo.png
+          fi
+      - name: Create missing platform files if needed
+        run: |
+          if [ ! -f android/gradlew ]; then
+            cp -r lib /tmp/peacock_lib && cp pubspec.yaml /tmp/peacock_pubspec.yaml && cp -r assets /tmp/peacock_assets
+            flutter create --platforms=android --project-name peacock_muse --org com.peacockai --overwrite .
+            rm -rf lib assets && cp -r /tmp/peacock_lib lib && cp /tmp/peacock_pubspec.yaml pubspec.yaml && cp -r /tmp/peacock_assets assets
+            cp assets/logo.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png || true
+            # restore our manifest label/cleartext after create
+            sed -i 's/android:label="peacock_muse"/android:label="Peacock Muse"/' android/app/src/main/AndroidManifest.xml || true
+            grep -q usesCleartextTraffic android/app/src/main/AndroidManifest.xml || sed -i 's|<application|<application android:usesCleartextTraffic="true"|' android/app/src/main/AndroidManifest.xml
+            grep -q INTERNET android/app/src/main/AndroidManifest.xml || sed -i 's|<manifest[^>]*>|&\n    <uses-permission android:name="android.permission.INTERNET"/>|' android/app/src/main/AndroidManifest.xml
+          fi
+      - run: flutter pub get
+      - run: flutter analyze || true
+      - run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PeacockMuse-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
