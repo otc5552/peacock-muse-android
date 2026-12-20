@@ -177,6 +177,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'http://<عنوان اللاب>:8080/v1\n'
               'لو السيرفر بيطلب مفتاح (--api-key) حطه تحت، ولو لا سيبه فاضي.\n'
               '(ده اتصال مباشر بالنموذج من غير سيرفر الوكيل — سيبته زي ما هو.)'),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Text(
+              'مهم: الاتصال المباشر بـ llama-server بيديك الشات بس، من غير أدوات. '
+              'الأدوات كلها (البحث، قراءة الصفحات، الإيميل، الكالندر، المستندات) '
+              'موجودة في سيرفر بيكوك ميثوس فوق — عشان تستخدمها، اضبط عنوان السيرفر '
+              'والتوكن في القسم الأول.',
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
           const SizedBox(height: 16),
           TextField(
             controller: _url,
