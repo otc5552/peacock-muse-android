@@ -31,7 +31,7 @@ jobs:
       - run: flutter pub get
 
       - name: Add the Windows runner
-        run: flutter create --platforms=windows .
+        run: flutter create --platforms=windows --project-name peacock_muse .
 
       - name: Build the Windows app
         run: flutter build windows --release
