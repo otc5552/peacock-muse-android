@@ -174,7 +174,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'شغّل llama-server على اللاب بعنوان يسمح بالاتصال من الشبكة، مثال:\n'
               'llama-server -m Peacock-Mythos-4.4.gguf --host 0.0.0.0 --port 8080\n'
               'وبعدين حط عنوان اللاب على Tailscale هنا، مثال:\n'
-              'http://100.111.86.87:8080/v1\n'
+              'http://<عنوان اللاب>:8080/v1\n'
               'لو السيرفر بيطلب مفتاح (--api-key) حطه تحت، ولو لا سيبه فاضي.\n'
               '(ده اتصال مباشر بالنموذج من غير سيرفر الوكيل — سيبته زي ما هو.)'),
           const SizedBox(height: 16),
@@ -183,7 +183,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             keyboardType: TextInputType.url,
             decoration: const InputDecoration(
                 labelText: 'عنوان السيرفر (Base URL)',
-                hintText: 'http://100.111.86.87:8080/v1',
+                hintText: 'http://100.x.y.z:8080/v1',
                 border: OutlineInputBorder()),
           ),
           const SizedBox(height: 12),

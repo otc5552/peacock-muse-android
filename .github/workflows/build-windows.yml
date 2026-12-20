@@ -19,7 +19,6 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.24.5'
 
       - name: Restore logo from base64
         shell: bash
@@ -34,7 +33,7 @@ jobs:
         run: flutter create --platforms=windows --project-name peacock_muse .
 
       - name: Build the Windows app
-        run: flutter build windows --release
+        run: flutter build windows --release --dart-define=PM_DEFAULT_SERVER_URL=${{ secrets.PEACOCK_SERVER_URL }}
 
       - name: Package it
         shell: pwsh

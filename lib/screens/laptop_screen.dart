@@ -172,7 +172,7 @@ class _LaptopScreenState extends State<LaptopScreen> {
         const Text('التحكم في اللاب عبر Tailscale 💻',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
-        _field(_host, 'عنوان اللاب (Tailscale IP)', hint: '100.111.86.87'),
+        _field(_host, 'عنوان اللاب (Tailscale IP)', hint: '100.x.y.z'),
         _field(_port, 'بورت خدمة بيكوك/ميثوس', hint: '8080'),
         _field(_path, 'مسار أوامر الوكيل', hint: '/agent/command'),
         _field(_mac, 'MAC اللاب (اختياري لـ Wake-on-LAN)',

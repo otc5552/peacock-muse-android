@@ -39,9 +39,15 @@ class Store {
     await p.setString(_kModel, model.trim());
   }
 
-  /// عنوان سيرفر بيكوك ميثوس اللي على اللاب (تاني أو نفق cloudflared) + التوكن.
+  /// العنوان اللي بيتحط وقت البناء من سيكرت الريبو (dart-define)، عشان التطبيق
+  /// ييجي جاهز على عنوان اللاب من غير ما العنوان يتكتب في الكود.
+  static const compiledServerUrl =
+      String.fromEnvironment('PM_DEFAULT_SERVER_URL');
+
+  /// عنوان سيرفر بيكوك ميثوس (تاني أو نفق cloudflared) + التوكن.
+  /// اللي المستخدم بيحفظه في الإعدادات بيغلب اللي جاي من البناء.
   Future<String> get serverUrl async =>
-      (await _p).getString(_kServerUrl) ?? '';
+      (await _p).getString(_kServerUrl) ?? compiledServerUrl;
   Future<String> get serverToken async =>
       (await _p).getString(_kServerToken) ?? '';
   Future<void> saveServer(String url, String token) async {
