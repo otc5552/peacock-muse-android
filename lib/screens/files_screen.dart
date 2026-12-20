@@ -151,7 +151,7 @@ class _FilesScreenState extends State<FilesScreen> {
                                       builder: (_) => AlertDialog(
                                         title: Text(name),
                                         content: SelectableText(
-                                            '${e.path}\n${_size(e)}',
+                                            '${e.path}\n${_size(e as File)}',
                                             textDirection: TextDirection.ltr),
                                         actions: [
                                           TextButton(
