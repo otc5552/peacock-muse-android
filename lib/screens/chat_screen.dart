@@ -332,8 +332,14 @@ class _ChatScreenState extends State<ChatScreen> {
               store: widget.store,
               serverUrl: (m.meta?['server_url'] ?? '').toString(),
               approval: a,
-              onChanged: () {
-                m.meta = meta;
+              onStatus: (status) {
+                // الحالة بتتحفظ في meta كمان، وإلا أي rebuild بيعمل كارت جديد
+                // من الـ JSON القديم ويرجّعه pending تاني.
+                a.status = status;
+                final raw = (meta['approvals'] as List?) ?? [];
+                for (final e in raw) {
+                  if (e is Map && e['id'] == a.id) e['status'] = status;
+                }
                 widget.onChanged();
                 if (mounted) setState(() {});
               },
@@ -486,13 +492,13 @@ class ApprovalCard extends StatefulWidget {
   final Store store;
   final String serverUrl;
   final ServerApproval approval;
-  final VoidCallback onChanged;
+  final void Function(String status) onStatus;
   const ApprovalCard(
       {super.key,
       required this.store,
       required this.serverUrl,
       required this.approval,
-      required this.onChanged});
+      required this.onStatus});
 
   @override
   State<ApprovalCard> createState() => _ApprovalCardState();
@@ -541,7 +547,7 @@ class _ApprovalCardState extends State<ApprovalCard> {
               baseUrl: url, token: await widget.store.serverToken)
           .decide(widget.approval.id, approve: approve);
       setState(() => widget.approval.status = status);
-      widget.onChanged();
+      widget.onStatus(status);
     } catch (e) {
       setState(() => _error = '$e');
     } finally {
