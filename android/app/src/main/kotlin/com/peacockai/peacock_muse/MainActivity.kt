@@ -1,4 +1,4 @@
-package com.peacockai.muse
+package com.peacockai.peacock_muse
 
 import android.content.Intent
 import android.content.pm.PackageManager

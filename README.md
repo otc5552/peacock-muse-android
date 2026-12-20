@@ -41,3 +41,9 @@ llama-server -m "D:\AI\Models\Peacock-Mythos-4.4\<model>.gguf" --host 0.0.0.0 --
 - الشل المدمج ليس Termux وليس لينكس كاملًا؛ هو أوامر نظام أندرويد الأساسية بصلاحيات التطبيق.
 - المتصفح WebView عادي: لا أتمتة ولا جلسات مسجلة من متصفح آخر.
 - التحكم في اللاب يتطلب اللاب شغالًا ومتصلًا بـTailscale وخدمة تستقبل الأوامر؛ التطبيق لا يستطيع تشغيل لاب مطفأ عن بُعد إلا بـWake-on-LAN على الشبكة المحلية.
+
+## تحميل الـ APK
+
+https://github.com/otc5552/peacock-muse-android/releases/download/apk-latest/peacock-muse-debug.apk
+
+كل push على main بيبني APK ويحدّث نفس الرابط.
