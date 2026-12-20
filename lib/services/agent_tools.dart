@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../models/models.dart';
+import 'deep_research.dart';
 import 'email_service.dart';
+import 'long_memory.dart';
 import 'mythos_api.dart';
 import 'platform_bridge.dart';
 import 'store.dart';
@@ -62,6 +64,27 @@ class AgentTools {
       switch (call.name) {
         case 'web_search':
           return await duckDuckGoSearch(_s(a, 'query'));
+        case 'deep_research':
+          final api = MythosApi(
+              baseUrl: await store.baseUrl,
+              apiKey: await store.apiKey,
+              model: await store.model);
+          return await DeepResearch(api: api).run(_s(a, 'query'));
+        case 'memory_search':
+          final hits = await LongMemory().search(_s(a, 'query'), topK: 15);
+          if (hits.isEmpty) return 'مفيش ذكريات مطابقة في الذاكرة الطويلة.';
+          return hits
+              .map((m) =>
+                  '- [${memoryCategories[m.category] ?? m.category} ${m.at.toIso8601String().substring(0, 10)}] ${m.text}')
+              .join('\n');
+        case 'journal_today':
+          final j = await LongMemory().journalAll();
+          if (j.isEmpty) return 'اليوميات فاضية لسه.';
+          final days = j.keys.toList()..sort((x, y) => y.compareTo(x));
+          return days.take(7).map((d) {
+            final e = Map<String, dynamic>.from(j[d] as Map? ?? {});
+            return '$d: ${e['summary'] ?? '${e['messages'] ?? 0} رسالة، مواضيع: ${(e['topics'] as List?)?.join('؛ ') ?? ''}'}';
+          }).join('\n');
         case 'open_url':
           return await _fetchUrl(_s(a, 'url'));
         case 'terminal':
@@ -95,12 +118,9 @@ class AgentTools {
               .map((e) => '${e is Directory ? '📁' : '📄'} ${e.path}')
               .join('\n');
         case 'memory_save':
-          final notes = await store.loadNotes();
-          notes.add(Note(
-              id: DateTime.now().microsecondsSinceEpoch.toString(),
-              text: _s(a, 'text')));
-          await store.saveNotes(notes);
-          return 'اتحفظت في الذاكرة 🦚';
+          await LongMemory()
+              .add(_s(a, 'category', 'general'), _s(a, 'text'), source: 'manual');
+          return 'اتحفظت في الذاكرة الطويلة 🦚';
         case 'reminder_add':
           final rems = await store.loadReminders();
           rems.add(Reminder(

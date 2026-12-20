@@ -18,7 +18,10 @@ const kToolsPrompt = '''
 {"tool":"اسم_الأداة","...":"وسائط"}
 ```
 الأدوات المتاحة:
-- web_search {"query"} بحث ويب
+- web_search {"query"} بحث ويب سريع
+- deep_research {"query"} بحث عميق متعدد المصادر مع مراجع [1][2] (لأي سؤال محتاج تحقيق ومقارنة)
+- memory_search {"query"} بحث في ذاكرتك الطويلة عن المستخدم (شغله، يومه، ناسه، مشاريعه)
+- journal_today {} يوميات وملخصات أيام المستخدم
 - open_url {"url"} جلب محتوى صفحة ويب كنص
 - terminal {"command"} تنفيذ أمر شل على الموبايل (sandbox التطبيق)
 - termux {"command"} إرسال أمر لتطبيق Termux
@@ -63,7 +66,7 @@ class MythosApi {
         'role': 'system',
         'content': memoryContext.isEmpty
             ? '$kSystemPrompt\n$kToolsPrompt'
-            : '$kSystemPrompt\n$kToolsPrompt\n\nذاكرة المستخدم المحفوظة:\n$memoryContext'
+            : '$kSystemPrompt\n$kToolsPrompt\n\nذاكرة المستخدم الطويلة (حقائق مسترجعة تخص سؤاله — استخدمها كأنك فاكره كويس، ومتخترعش غيرها):\n$memoryContext'
       },
       ...history
           .where((m) => m.role != 'system')

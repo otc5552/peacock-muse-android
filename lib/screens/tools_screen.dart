@@ -6,6 +6,7 @@ import 'email_screen.dart';
 import 'files_screen.dart';
 import 'memory_screen.dart';
 import 'permissions_screen.dart';
+import 'research_screen.dart';
 import 'settings_screen.dart';
 
 /// Tools tab: entry points to files, permissions, memory, settings.
@@ -20,12 +21,14 @@ class ToolsScreen extends StatelessWidget {
           const FilesScreen()),
       (Icons.lock, 'الصلاحيات', 'كاميرا، ميكروفون، موقع، إشعارات، ملفات',
           const PermissionsScreen()),
-      (Icons.psychology, 'الذاكرة والتذكيرات', 'ملاحظات المساعد وتذكيراتك',
+      (Icons.psychology, 'الذاكرة الطويلة', 'يفتكر شغلك ويومك + يوميات وتذكيرات',
           MemoryScreen(store: store)),
       (Icons.settings, 'إعدادات النموذج', 'عنوان ميثوس والمفتاح واسم النموذج',
           SettingsScreen(store: store)),
       (Icons.smart_toy, 'الوكيل', 'خلفية، وصول، إشعارات، إدارة جهاز، بيانات',
           AgentScreen(store: store)),
+      (Icons.travel_explore, 'البحث العميق', 'بحث متعدد المصادر بمراجع ومقارنة',
+          ResearchScreen(store: store)),
       (Icons.mail, 'الإيميل', 'Gmail/IMAP: بحث وقراءة وإرسال',
           EmailScreen(store: store)),
     ];

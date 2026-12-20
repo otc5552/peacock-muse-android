@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/agent_tools.dart';
+import '../services/deep_research.dart';
+import '../services/long_memory.dart';
 import '../services/mythos_api.dart';
 import '../services/platform_bridge.dart';
 import '../services/server_client.dart';
@@ -55,6 +57,32 @@ class _ChatScreenState extends State<ChatScreen> {
     });
     widget.onChanged();
     _scrollDown();
+    // V4: never-delete archive + auto fact extraction + journal,
+    // whichever backend (server or local Mythos) answers.
+    final mem = LongMemory();
+    await mem.archiveMessage(conv.id, 'user', text);
+    await mem.extractFromUserMessage(text);
+
+    // بحث عميق بأمر صريح (محلي، بالمصادر)
+    if (text.startsWith('بحث عميق ') || text.startsWith('/research ')) {
+      final q = text.replaceFirst(RegExp(r'^(بحث عميق |/research )'), '');
+      final status = ChatMessage(role: 'assistant', content: '🔬 ببدأ البحث العميق…');
+      setState(() => conv.messages.add(status));
+      try {
+        final api = MythosApi(baseUrl: await widget.store.baseUrl, apiKey: await widget.store.apiKey, model: await widget.store.model);
+        final r = await DeepResearch(api: api).run(q, onProgress: (st) {
+          if (mounted) setState(() => status.content = st);
+        });
+        status.content = r;
+        await mem.archiveMessage(conv.id, 'assistant', r);
+      } catch (e) {
+        status.content = '⚠️ البحث العميق فشل: $e';
+      }
+      setState(() => _busy = false);
+      widget.onChanged();
+      _scrollDown();
+      return;
+    }
 
     // لو فيه سيرفر ميثوس مضبوط، الشات بيروح عليه: هو اللي عنده الأدوات
     // والبحث والإيميل والكالندر والموافقات.
@@ -97,8 +125,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final reply = ChatMessage(role: 'assistant', content: '');
     setState(() => conv.messages.add(reply));
     try {
-      final notes = await widget.store.loadNotes();
-      final memory = notes.map((n) => '- ${n.text}').join('\n');
+      final memory = await mem.contextFor(text);
       final api = MythosApi(
         baseUrl: await widget.store.baseUrl,
         apiKey: await widget.store.apiKey,
@@ -170,8 +197,7 @@ class _ChatScreenState extends State<ChatScreen> {
     });
     _scrollDown();
     try {
-      final notes = await widget.store.loadNotes();
-      final memory = notes.map((n) => '- ${n.text}').join('\n');
+      final memory = await mem.contextFor(text);
       final client = ServerClient(
           baseUrl: serverUrl, token: await widget.store.serverToken);
       final history = conv.messages
