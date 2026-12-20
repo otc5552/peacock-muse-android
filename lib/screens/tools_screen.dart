@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../services/store.dart';
+import 'agent_screen.dart';
+import 'email_screen.dart';
 import 'files_screen.dart';
 import 'memory_screen.dart';
 import 'permissions_screen.dart';
@@ -22,6 +24,10 @@ class ToolsScreen extends StatelessWidget {
           MemoryScreen(store: store)),
       (Icons.settings, 'إعدادات النموذج', 'عنوان ميثوس والمفتاح واسم النموذج',
           SettingsScreen(store: store)),
+      (Icons.smart_toy, 'الوكيل', 'خلفية، وصول، إشعارات، إدارة جهاز، بيانات',
+          AgentScreen(store: store)),
+      (Icons.mail, 'الإيميل', 'Gmail/IMAP: بحث وقراءة وإرسال',
+          EmailScreen(store: store)),
     ];
     return GridView.count(
       crossAxisCount: 2,

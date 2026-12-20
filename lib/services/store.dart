@@ -13,6 +13,11 @@ class Store {
   static const _kLaptopPort = 'laptop_port';
   static const _kLaptopPath = 'laptop_agent_path';
   static const _kLaptopMac = 'laptop_mac';
+  static const _kAutoApprove = 'auto_approve_tools';
+  static const _kEmail = 'email_address';
+  static const _kEmailPass = 'email_app_password';
+  static const _kImapHost = 'imap_host';
+  static const _kSmtpHost = 'smtp_host';
 
   static const defaultBaseUrl = 'http://100.111.86.87:8080/v1';
   static const defaultModel = 'peacock-mythos-4.4';
@@ -48,6 +53,32 @@ class Store {
     await p.setString(_kLaptopPort, port.trim());
     await p.setString(_kLaptopPath, path.trim());
     await p.setString(_kLaptopMac, mac.trim());
+  }
+
+  Future<bool> get autoApprove async =>
+      (await _p).getBool(_kAutoApprove) ?? false;
+  Future<void> saveAutoApprove(bool v) async =>
+      (await _p).setBool(_kAutoApprove, v);
+
+  /// Email account: stored ONLY locally on the phone (SharedPreferences,
+  /// not encrypted). Use a Gmail App Password, never the main password.
+  Future<EmailAccount> loadEmailAccount() async {
+    final p = await _p;
+    return EmailAccount(
+      email: p.getString(_kEmail) ?? '',
+      password: p.getString(_kEmailPass) ?? '',
+      imapHost: p.getString(_kImapHost) ?? 'imap.gmail.com',
+      smtpHost: p.getString(_kSmtpHost) ?? 'smtp.gmail.com',
+    );
+  }
+
+  Future<void> saveEmailAccount(
+      String email, String password, String imapHost, String smtpHost) async {
+    final p = await _p;
+    await p.setString(_kEmail, email.trim());
+    await p.setString(_kEmailPass, password.trim());
+    await p.setString(_kImapHost, imapHost.trim());
+    await p.setString(_kSmtpHost, smtpHost.trim());
   }
 
   Future<List<Conversation>> loadConversations() async {

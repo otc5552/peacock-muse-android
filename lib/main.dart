@@ -8,6 +8,7 @@ import 'screens/memory_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/terminal_screen.dart';
 import 'screens/tools_screen.dart';
+import 'services/platform_bridge.dart';
 import 'services/store.dart';
 
 void main() => runApp(const PeacockMuseApp());
@@ -62,6 +63,24 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _load() async {
     _convs = await _store.loadConversations();
     if (mounted) setState(() {});
+    // Share-intent receiver: text shared from another app opens a chat.
+    final shared = await PlatformBridge.getSharedText();
+    if (shared != null && shared.isNotEmpty && mounted) {
+      final conv = Conversation(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          title: 'مشاركة واردة');
+      setState(() => _convs.insert(0, conv));
+      _persist();
+      Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => ChatScreen(
+              store: _store,
+              conversation: conv,
+              initialText: shared,
+              onChanged: () {
+                _persist();
+                if (mounted) setState(() {});
+              })));
+    }
   }
 
   Future<void> _persist() => _store.saveConversations(_convs);

@@ -59,3 +59,17 @@ class Reminder {
       when: DateTime.tryParse(j['when'] ?? '') ?? DateTime.now(),
       done: j['done'] as bool? ?? false);
 }
+
+class EmailAccount {
+  final String email, password, imapHost, smtpHost;
+  final int imapPort, smtpPort;
+  EmailAccount({
+    required this.email,
+    required this.password,
+    this.imapHost = 'imap.gmail.com',
+    this.imapPort = 993,
+    this.smtpHost = 'smtp.gmail.com',
+    this.smtpPort = 465,
+  });
+  bool get configured => email.isNotEmpty && password.isNotEmpty;
+}

@@ -1,7 +1,7 @@
 name: peacock_muse
 description: Peacock Muse - personal AI assistant powered by Peacock Mythos 4.4
 publish_to: 'none'
-version: 2.0.0+2
+version: 3.0.0+3
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

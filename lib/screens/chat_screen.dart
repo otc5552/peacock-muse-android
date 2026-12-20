@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
+import '../services/agent_tools.dart';
 import '../services/mythos_api.dart';
+import '../services/platform_bridge.dart';
 import '../services/store.dart';
 
 class ChatScreen extends StatefulWidget {
   final Store store;
   final Conversation conversation;
   final VoidCallback onChanged;
+  final String? initialText;
   const ChatScreen(
       {super.key,
       required this.store,
       required this.conversation,
-      required this.onChanged});
+      required this.onChanged,
+      this.initialText});
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -20,6 +24,12 @@ class _ChatScreenState extends State<ChatScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialText != null) _input.text = widget.initialText!;
+  }
 
   void _scrollDown() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -84,16 +94,56 @@ class _ChatScreenState extends State<ChatScreen> {
         apiKey: await widget.store.apiKey,
         model: await widget.store.model,
       );
-      final history = conv.messages.sublist(0, conv.messages.length - 1);
-      await for (final delta
-          in api.streamChat(history, memoryContext: memory)) {
-        setState(() => reply.content += delta);
+      final tools = AgentTools(widget.store);
+      final autoApprove = await widget.store.autoApprove;
+      // V3 agent loop: model may request tools (JSON protocol), app runs
+      // them and feeds results back, up to 5 rounds.
+      for (var round = 0; round < 5; round++) {
+        final history = conv.messages.sublist(0, conv.messages.length - 1);
+        final answer = await api.complete(history, memoryContext: memory);
+        final call = parseToolCall(answer);
+        if (call == null) {
+          reply.content = answer.isEmpty ? '(رد فارغ من النموذج)' : answer;
+          break;
+        }
+        var approved = true;
+        if (sensitiveTools.contains(call.name) && !autoApprove && mounted) {
+          approved = await showDialog<bool>(
+                context: context,
+                builder: (_) => AlertDialog(
+                  title: Text('تنفيذ أداة: ${call.name}'),
+                  content: Text('${call.args}\n\nتوافق؟ (تقدر تفعّل الموافقة التلقائية من الأدوات ← الوكيل)'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('لا')),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('نفّذ')),
+                  ],
+                ),
+              ) ??
+              false;
+        }
+        setState(() => reply.content =
+            '🛠️ ${call.name} ${approved ? '…' : '(اترفضت)'}');
         _scrollDown();
+        final result = approved
+            ? await tools.execute(call)
+            : 'المستخدم رفض تنفيذ الأداة.';
+        conv.messages.insert(
+            conv.messages.length - 1,
+            ChatMessage(
+                role: 'user',
+                content: '[نتيجة الأداة ${call.name}]\n$result'));
+        widget.onChanged();
+        if (round == 4) {
+          reply.content = 'وصلت لحد جولات الأدوات. آخر نتيجة:\n$result';
+        }
       }
-      if (reply.content.isEmpty) reply.content = '(رد فارغ من النموذج)';
     } catch (e) {
       reply.content =
-          '⚠️ مش قادر أوصل لميثوس على اللاب.\n$e\n\nاتأكد إن اللاب شغال، وllama-server شغال، والعنوان والبورت في الإعدادات صح، وإن الموبايل واللاب على نفس شبكة Tailscale.';
+          '⚠️ مش قادر أوصل لميثوس على اللاب.\n$e\n\nاتأكد إن اللاب شغال، وPeacock Bridge شغال، والعنوان في الإعدادات صح، وإن الموبايل واللاب على نفس شبكة Tailscale.';
     }
     setState(() => _busy = false);
     widget.onChanged();
@@ -113,7 +163,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: Padding(
                       padding: EdgeInsets.all(24),
                       child: Text(
-                        'أهلًا بيك 🦚\nأنا بيكوك ميوز، شغال بنموذج بيكوك ميثوس 4.4 على لابك.\nاسألني أي حاجة، أو جرّب: «ابحث عن …» أو «افتكر …»',
+                        'أهلًا بيك 🦚\nأنا بيكوك ميوز، شغال بنموذج بيكوك ميثوس 4.4 على لابك.\nاسألني أي حاجة، أو اطلب تنفيذ: بحث، ملفات، ترمينال، أوامر لاب، إيميل…\n(ضغطة طويلة على ردي = نطق صوتي)',
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -144,12 +194,17 @@ class _ChatScreenState extends State<ChatScreen> {
                                     .surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(18),
                           ),
-                          child: SelectableText(
+                          child: GestureDetector(
+                            onLongPress: isUser
+                                ? null
+                                : () => PlatformBridge.speak(m.content),
+                            child: SelectableText(
                             m.content.isEmpty && _busy ? '…' : m.content,
                             style: TextStyle(
                                 color: isUser
                                     ? Theme.of(context).colorScheme.onPrimary
                                     : null),
+                            ),
                           ),
                         ),
                       );
@@ -179,7 +234,18 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'إدخال صوتي',
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            final t = await PlatformBridge.voiceInput();
+                            if (t != null && t.isNotEmpty) {
+                              setState(() => _input.text = t);
+                            }
+                          },
+                    icon: const Icon(Icons.mic),
+                  ),
                   IconButton.filled(
                     onPressed: _busy ? null : _send,
                     icon: const Icon(Icons.send),
