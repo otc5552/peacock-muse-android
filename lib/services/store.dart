@@ -9,6 +9,10 @@ class Store {
   static const _kBaseUrl = 'base_url';
   static const _kApiKey = 'api_key';
   static const _kModel = 'model_name';
+  static const _kLaptopHost = 'laptop_host';
+  static const _kLaptopPort = 'laptop_port';
+  static const _kLaptopPath = 'laptop_agent_path';
+  static const _kLaptopMac = 'laptop_mac';
 
   static const defaultBaseUrl = 'http://100.111.86.87:8080/v1';
   static const defaultModel = 'peacock-mythos-4.4';
@@ -26,6 +30,24 @@ class Store {
     await p.setString(_kBaseUrl, baseUrl.trim());
     await p.setString(_kApiKey, apiKey.trim());
     await p.setString(_kModel, model.trim());
+  }
+
+  Future<String> get laptopHost async =>
+      (await _p).getString(_kLaptopHost) ?? '100.111.86.87';
+  Future<String> get laptopPort async =>
+      (await _p).getString(_kLaptopPort) ?? '8080';
+  Future<String> get laptopAgentPath async =>
+      (await _p).getString(_kLaptopPath) ?? '/agent/command';
+  Future<String> get laptopMac async =>
+      (await _p).getString(_kLaptopMac) ?? '';
+
+  Future<void> saveLaptop(
+      String host, String port, String path, String mac) async {
+    final p = await _p;
+    await p.setString(_kLaptopHost, host.trim());
+    await p.setString(_kLaptopPort, port.trim());
+    await p.setString(_kLaptopPath, path.trim());
+    await p.setString(_kLaptopMac, mac.trim());
   }
 
   Future<List<Conversation>> loadConversations() async {

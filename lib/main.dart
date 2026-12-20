@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'models/models.dart';
+import 'screens/browser_screen.dart';
 import 'screens/chat_screen.dart';
+import 'screens/laptop_screen.dart';
 import 'screens/memory_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/terminal_screen.dart';
+import 'screens/tools_screen.dart';
 import 'services/store.dart';
 
 void main() => runApp(const PeacockMuseApp());
@@ -33,13 +37,14 @@ class PeacockMuseApp extends StatelessWidget {
         brightness: Brightness.dark,
       ),
       themeMode: ThemeMode.system,
-      home: const HomeScreen(),
+      home: const ShellScreen(),
     );
   }
 }
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final bool embedded;
+  const HomeScreen({super.key, this.embedded = false});
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -137,6 +142,54 @@ class _HomeScreenState extends State<HomeScreen> {
         onPressed: _newChat,
         icon: const Icon(Icons.add),
         label: const Text('محادثة جديدة'),
+      ),
+    );
+  }
+}
+
+
+/// V2 shell: chat / browser / terminal / laptop / tools bottom navigation.
+class ShellScreen extends StatefulWidget {
+  const ShellScreen({super.key});
+  @override
+  State<ShellScreen> createState() => _ShellScreenState();
+}
+
+class _ShellScreenState extends State<ShellScreen> {
+  int _index = 0;
+  final _store = Store();
+  static const _titles = [
+    'بيكوك ميوز 🦚',
+    'المتصفح 🌐',
+    'الترمينال ⌨️',
+    'اللاب 💻',
+    'الأدوات 🧰',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      const HomeScreen(embedded: true),
+      const BrowserScreen(),
+      const TerminalScreen(),
+      LaptopScreen(store: _store),
+      ToolsScreen(store: _store),
+    ];
+    return Scaffold(
+      appBar: _index == 0
+          ? null
+          : AppBar(title: Text(_titles[_index])),
+      body: IndexedStack(index: _index, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.chat), label: 'الشات'),
+          NavigationDestination(icon: Icon(Icons.language), label: 'المتصفح'),
+          NavigationDestination(icon: Icon(Icons.terminal), label: 'ترمينال'),
+          NavigationDestination(icon: Icon(Icons.laptop), label: 'اللاب'),
+          NavigationDestination(icon: Icon(Icons.build), label: 'أدوات'),
+        ],
       ),
     );
   }
