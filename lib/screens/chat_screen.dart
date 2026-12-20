@@ -40,6 +40,12 @@ class _ChatScreenState extends State<ChatScreen> {
       if (_scroll.hasClients) {
         _scroll.jumpTo(_scroll.position.maxScrollExtent);
       }
+      // الرد + كارت الموافقة بيطولوا بعد أول frame، فبننزل تاني بعد لحظة
+      Future.delayed(const Duration(milliseconds: 350), () {
+        if (mounted && _scroll.hasClients) {
+          _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        }
+      });
     });
   }
 
@@ -357,7 +363,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   )
                 : ListView.builder(
                     controller: _scroll,
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
                     itemCount: msgs.length,
                     itemBuilder: (_, i) {
                       final m = msgs[i];
