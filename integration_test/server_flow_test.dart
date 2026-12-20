@@ -57,7 +57,9 @@ void main() {
     await binding.takeScreenshot('01-connection-test');
 
     // 2) محادثة جديدة وطلب بيحتاج موافقة
-    await tester.pageBack();
+    // pageBack بيدور على زرار إنجليزي، والقائمة عربية — بنعمل pop مباشرة
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pump(const Duration(seconds: 1));
     await waitFor(tester, find.text('محادثة جديدة'), label: 'زر محادثة جديدة');
     await tester.tap(find.text('محادثة جديدة'));
     await waitFor(tester, find.byKey(const Key('chat-input')),
