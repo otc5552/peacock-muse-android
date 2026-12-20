@@ -1,0 +1,136 @@
+name: E2E approval card
+
+# بيشغّل التطبيق الحقيقي على محاكي أندرويد، بيوصله بسيرفر بيكوك ميثوس عن طريق
+# نفق cloudflared، بياخد سكرين شوت لكارت الموافقة، وبيتأكد إن «رفض» ما نفّذش حاجة.
+on:
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.24.5'
+
+      - name: Restore logo from base64
+        run: |
+          if [ ! -f assets/logo.png ] && [ -f assets/logo.b64 ]; then
+            base64 -d assets/logo.b64 > assets/logo.png
+          fi
+
+      - name: Start agent server with a stand-in model
+        run: |
+          git clone --depth 1 https://github.com/otc5552/Peacock-Mythos /tmp/pm
+          cd /tmp/pm/server
+          npm install --omit=dev --no-audit --no-fund > /tmp/npm.log 2>&1 || tail -20 /tmp/npm.log
+          printf '%s' '{"user":"test@example.com","pass":"abcd efgh ijkl mnop"}' > mail.json
+          printf '%s' '{"token":"citoken","port":8787,"model":"mock","modelBase":"http://127.0.0.1:8899/v1","mailEnabled":true,"calendarEnabled":true,"workspace":"workspace"}' > config.json
+          cat > /tmp/mock_model.py <<'PY'
+          import json
+          from http.server import BaseHTTPRequestHandler, HTTPServer
+
+
+          class H(BaseHTTPRequestHandler):
+              def do_POST(self):
+                  n = int(self.headers.get('content-length') or 0)
+                  try:
+                      body = json.loads(self.rfile.read(n) or b'{}')
+                  except Exception:
+                      body = {}
+                  msgs = body.get('messages') or []
+                  seen = any('\u0646\u062a\u064a\u062c\u0629 \u0627\u0644\u0623\u062f\u0627\u0629' in (m.get('content') or '') for m in msgs)
+                  if seen:
+                      content = 'tamam'
+                  else:
+                      content = '```json\n{"tool":"calendar_delete","args":{"uid":"pm-ci-test@peacock-mythos","summary":"CI approval card test"}}\n```'
+                  out = json.dumps({'choices': [{'message': {'role': 'assistant', 'content': content}}]}).encode()
+                  self.send_response(200)
+                  self.send_header('content-type', 'application/json')
+                  self.send_header('content-length', str(len(out)))
+                  self.end_headers()
+                  self.wfile.write(out)
+
+              def log_message(self, *a):
+                  pass
+
+
+          HTTPServer(('127.0.0.1', 8899), H).serve_forever()
+          PY
+          nohup python3 /tmp/mock_model.py > /tmp/mock.log 2>&1 &
+          sleep 1
+          nohup node server.js > /tmp/server.log 2>&1 &
+          sleep 3
+          echo '--- health ---'
+          curl -s http://127.0.0.1:8787/health | head -c 600
+          echo
+          echo '--- server log ---'
+          tail -5 /tmp/server.log
+
+      - name: Open a cloudflared tunnel
+        run: |
+          curl -sL -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          nohup /tmp/cloudflared tunnel --url http://127.0.0.1:8787 --no-autoupdate > /tmp/tunnel.log 2>&1 &
+          URL=""
+          for i in $(seq 1 45); do
+            URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' /tmp/tunnel.log | head -1 || true)
+            if [ -n "$URL" ]; then break; fi
+            sleep 2
+          done
+          if [ -n "$URL" ]; then
+            echo "tunnel url: $URL"
+            curl -s -o /dev/null -w 'tunnel health code: %{http_code}\n' "$URL/health" || true
+          else
+            URL="http://10.0.2.2:8787"
+            echo "tunnel failed, falling back to $URL"
+            tail -20 /tmp/tunnel.log || true
+          fi
+          echo "PM_URL=$URL" >> "$GITHUB_ENV"
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Drive the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/server_flow_test.dart -d emulator-5554 --dart-define=PM_URL=$PM_URL --dart-define=PM_TOKEN=citoken
+
+      - name: Check the server executed nothing
+        if: always()
+        run: |
+          echo '--- server log ---'
+          cat /tmp/server.log || true
+          echo '--- assertions ---'
+          if grep -q 'approval denied' /tmp/server.log; then echo 'OK: server logged the deny'; else echo 'FAIL: no deny in the server log'; exit 1; fi
+          if grep -qE 'calendar deleted|calendar updated|mail sent' /tmp/server.log; then echo 'FAIL: something executed'; exit 1; else echo 'OK: nothing executed'; fi
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: screenshots/
+          if-no-files-found: warn

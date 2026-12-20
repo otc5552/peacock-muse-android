@@ -14,6 +14,8 @@ class Store {
   static const _kLaptopPath = 'laptop_agent_path';
   static const _kLaptopMac = 'laptop_mac';
   static const _kAutoApprove = 'auto_approve_tools';
+  static const _kServerUrl = 'server_url';
+  static const _kServerToken = 'server_token';
   static const _kEmail = 'email_address';
   static const _kEmailPass = 'email_app_password';
   static const _kImapHost = 'imap_host';
@@ -35,6 +37,17 @@ class Store {
     await p.setString(_kBaseUrl, baseUrl.trim());
     await p.setString(_kApiKey, apiKey.trim());
     await p.setString(_kModel, model.trim());
+  }
+
+  /// عنوان سيرفر بيكوك ميثوس اللي على اللاب (تاني أو نفق cloudflared) + التوكن.
+  Future<String> get serverUrl async =>
+      (await _p).getString(_kServerUrl) ?? '';
+  Future<String> get serverToken async =>
+      (await _p).getString(_kServerToken) ?? '';
+  Future<void> saveServer(String url, String token) async {
+    final p = await _p;
+    await p.setString(_kServerUrl, url.trim());
+    await p.setString(_kServerToken, token.trim());
   }
 
   Future<String> get laptopHost async =>

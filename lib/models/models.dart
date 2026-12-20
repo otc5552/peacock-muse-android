@@ -2,14 +2,26 @@ class ChatMessage {
   final String role; // user | assistant | system
   String content;
   final DateTime at;
-  ChatMessage({required this.role, required this.content, DateTime? at})
+
+  /// Server turn details (tool steps, source links, report paths, approvals)
+  /// kept with the message so the chat can redraw them after a restart.
+  Map<String, dynamic>? meta;
+
+  ChatMessage({required this.role, required this.content, DateTime? at, this.meta})
       : at = at ?? DateTime.now();
-  Map<String, dynamic> toJson() =>
-      {'role': role, 'content': content, 'at': at.toIso8601String()};
+  Map<String, dynamic> toJson() => {
+        'role': role,
+        'content': content,
+        'at': at.toIso8601String(),
+        if (meta != null) 'meta': meta,
+      };
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
       role: j['role'] as String,
       content: j['content'] as String,
-      at: DateTime.tryParse(j['at'] ?? ''));
+      at: DateTime.tryParse(j['at'] ?? ''),
+      meta: j['meta'] == null
+          ? null
+          : Map<String, dynamic>.from(j['meta'] as Map));
 }
 
 class Conversation {
