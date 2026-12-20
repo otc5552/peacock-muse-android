@@ -16,6 +16,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.24.5'
       - name: Restore logo from base64
         run: |
           if [ ! -f assets/logo.png ] && [ -f assets/logo.b64 ]; then
