@@ -45,10 +45,32 @@ jobs:
           "size: $($f.Length) bytes"
           (Get-FileHash peacock-muse-windows.zip -Algorithm SHA256).Hash
 
+
+      - name: Run the app and capture the screen
+        shell: pwsh
+        run: |
+          $exe = "build\windows\x64\runner\Release\peacock_muse.exe"
+          $env:PM_URL = "${{ env.PM_URL }}"
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 8
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          for ($i = 1; $i -le 6; $i++) {
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("windows-shot-$i.png")
+            Start-Sleep -Seconds 4
+          }
+          Stop-Process -Id $p.Id -Force
+          Get-ChildItem windows-shot-*.png | Select-Object Name, Length
+
       - uses: actions/upload-artifact@v4
         with:
           name: peacock-muse-windows
-          path: peacock-muse-windows.zip
+          path: |
+            peacock-muse-windows.zip
+            windows-shot-*.png
 
       - name: Publish to the rolling release
         uses: softprops/action-gh-release@v2
